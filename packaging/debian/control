@@ -1,0 +1,9 @@
+Source: peepers
+Section: utils
+Priority: optional
+Maintainer: Peepers contributors <weegs710@users.noreply.github.com>
+
+Package: peepers
+Architecture: any
+Description: System monitor and task manager for Linux
+ Watch, record, inspect and manage your Linux machine.

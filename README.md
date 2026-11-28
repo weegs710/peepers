@@ -56,6 +56,29 @@ Every option, the exit codes, and the same requests over D-Bus are in [Controlli
 
 ## Install
 
+### Prebuilt Linux packages
+
+The [development release](https://github.com/weegs710/peepers/releases/tag/development)
+provides x86_64 packages for Ubuntu 24.04, Debian 13, Fedora 45 and Arch Linux.
+Each update is built from `main` and published after all four packages pass a
+clean-container installation check. These are development snapshots.
+
+Download the file for your distribution, then install it:
+
+| Distribution | Command |
+| --- | --- |
+| Ubuntu 24.04 | `sudo apt install ./peepers-ubuntu-amd64.deb` |
+| Debian 13 | `sudo apt install ./peepers-debian-amd64.deb` |
+| Fedora 45 | `sudo dnf install ./peepers-fedora-x86_64.rpm` |
+| Arch Linux | `sudo pacman -U ./peepers-arch-x86_64.pkg.tar.zst` |
+
+The packages include the launcher, icon and bundled themes. Open **Peepers** from
+your application menu, or run `peepers`. The release includes checksums, source
+identity and an archive of the exact source. Downloads become available after
+the first successful package workflow on `main`.
+
+### From source
+
 Install what the requirements above list, plus `pkg-config`, then:
 
 ```console

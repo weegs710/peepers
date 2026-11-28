@@ -1,0 +1,94 @@
+name: Build and publish Linux packages
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: packages-main
+  # Finish publishing a complete set before the next run replaces it.
+  cancel-in-progress: false
+
+jobs:
+  checks:
+    name: Tests and CI checks
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: cachix/install-nix-action@bb0495a1086c46893eee56f32fd192dfe4a15bb9 # v32.0.0
+      - uses: cachix/cachix-action@38b082610b782e7e93e209c35fd730d399dee866 # v17
+        with:
+          name: peepers
+          skipPush: true
+      - name: Validate workflow and packaging scripts
+        run: |
+          nix shell --inputs-from . nixpkgs#actionlint nixpkgs#shellcheck --command bash scripts/ci/lint.sh
+          python3 -m unittest discover -s scripts/ci/tests -v
+      - name: Build and run sandbox-compatible Rust tests
+        run: nix build .#default --fallback
+
+  native:
+    name: ${{ matrix.distro }} package and clean install
+    needs: checks
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        distro: [ubuntu, debian, fedora, arch]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Build this commit and check a fresh installation
+        env:
+          DISTRO: ${{ matrix.distro }}
+          CI_JOBS: 2
+        run: |
+          set -o pipefail
+          bash scripts/ci/native.sh "$DISTRO" "$RUNNER_TEMP/package" 2>&1 | tee "$RUNNER_TEMP/package.log"
+      - name: Retain build log
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: log-${{ matrix.distro }}-${{ github.sha }}
+          path: ${{ runner.temp }}/package.log
+          retention-days: 14
+      - name: Retain checked package
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: package-${{ matrix.distro }}-${{ github.sha }}
+          path: ${{ runner.temp }}/package/downloads/
+          if-no-files-found: error
+          retention-days: 14
+
+  publish:
+    name: Publish development downloads
+    needs: native
+    if: github.repository == 'weegs710/peepers' && !github.event.repository.private
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          pattern: package-*-${{ github.sha }}
+          path: ${{ runner.temp }}/packages
+          merge-multiple: true
+      - name: Prepare checksums and installation instructions
+        run: python3 scripts/ci/downloads.py "$RUNNER_TEMP/packages" "$GITHUB_SHA"
+      - name: Update rolling development prerelease
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: bash scripts/ci/publish.sh "$RUNNER_TEMP/packages" "$GITHUB_SHA"

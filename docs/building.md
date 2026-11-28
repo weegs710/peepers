@@ -66,3 +66,42 @@ $ PEEPERS_SHOTS=shots cargo test -p peepers render_pages -- --ignored
 ```
 
 Use an empty directory. When an image is already there the test compares against it and fails if the page has changed.
+
+## Development package CI
+
+[The package workflow](../.github/workflows/packages.yml) runs only on pushes to
+`main`, including merges. Pull requests, feature branches, tags and manual
+dispatch do not trigger it. The existing [Cachix workflow](../.github/workflows/cachix.yml)
+continues to build and cache the x86_64 and aarch64 Nix packages independently.
+
+The package workflow first checks the workflow and scripts and builds the Nix
+package, including its sandbox-compatible Rust tests. Then it builds the exact
+committed source with `Cargo.lock` and a pinned Rust toolchain inside Ubuntu
+24.04, Debian 13, Fedora 45 and Arch Linux containers. Each x86_64 native package
+is installed in a fresh container to check dependencies, the command line,
+desktop entry, icon and themes, then launched on a virtual X11 display with the
+CPU renderer and controlled over a private session D-Bus. Base images are pinned in
+[`scripts/ci/native-env`](../scripts/ci/native-env); distribution dependency
+repositories still receive updates.
+
+Only a complete, successful set from the public `weegs710/peepers` repository is
+published to the rolling `development` prerelease. Forks retain build artifacts
+without publishing. The release contains `.deb`, `.rpm` and `.pkg.tar.zst`
+packages, the source archive, source identity, installation instructions and
+SHA-256 checksums. Publishing uses the workflow's `GITHUB_TOKEN` with
+`contents: write`; no new repository secret is required. The separate Cachix
+workflow continues to use its existing environment secret.
+
+To reproduce a native package build locally, with Docker and Python 3.11 or newer:
+
+```console
+$ bash scripts/ci/native.sh ubuntu /tmp/peepers-ubuntu
+$ bash scripts/ci/native.sh debian /tmp/peepers-debian
+$ bash scripts/ci/native.sh fedora /tmp/peepers-fedora
+$ bash scripts/ci/native.sh arch /tmp/peepers-arch
+```
+
+These commands archive `HEAD`, so commit application changes before testing them.
+Outputs go under the supplied directory's `downloads/`. Build logs and checked
+packages are also retained as Actions artifacts for 14 days. An older rerun
+cannot roll the development release back to an earlier commit.
