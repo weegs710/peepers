@@ -277,7 +277,7 @@ impl Page {
             Self::Processes => "Processes",
             Self::Performance => "Performance",
             Self::Pressure => "Pressure",
-            Self::Power => "Power",
+            Self::Power => "Sensors",
             Self::Flight => "Flight recorder",
             Self::Benchmarks => "Benchmarks",
             Self::Connections => "Connections",

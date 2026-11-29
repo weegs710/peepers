@@ -18,6 +18,8 @@ peepers is developed and tested on NixOS under the Umbriel compositor. Other dis
 | network interfaces                                       | `/proc/net/dev`, `/proc/net/wireless`, `/sys/class/net` |
 | sockets                                                  | `/proc/net`                                 |
 | graphics adapters                                        | `/sys/class/drm`, and the DRM clients' fdinfo under `/proc` |
+| Intel GPU clocks                                         | i915: `/sys/class/drm/card*/gt/gt*/rps_*_freq_mhz`, with legacy `card*/gt_*_freq_mhz` fallback; Xe: `card*/device/tile*/gt*/freq0/{act_freq,cur_freq}` |
+| Intel GPU power                                          | device hwmon `energy1_input`; integrated GPU fallback to the single package’s RAPL `uncore` (graphics/PP1) `energy_uj` counter |
 | sensors                                                  | `/sys/class/hwmon`                          |
 | package power                                            | `/sys/class/powercap`                       |
 | energy history and battery discharge                     | powercap, hwmon, `/sys/class/power_supply`, process CPU counters and cgroups; persisted in the XDG state directory |

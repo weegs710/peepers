@@ -1403,3 +1403,35 @@ fn render_custom_theme() {
         }
     }
 }
+
+#[test]
+#[ignore = "requires Intel telemetry and writes review PNGs into PEEPERS_SHOTS"]
+fn render_intel_gpu_details() {
+    let directory = std::env::var("PEEPERS_SHOTS").unwrap();
+    let mut app = sampled();
+    let card = app
+        .history
+        .latest()
+        .unwrap()
+        .adapters
+        .iter()
+        .find(|adapter| adapter.vendor == peepers_core::gpu::Vendor::Intel)
+        .expect("Intel GPU required")
+        .card
+        .clone();
+    update(&mut app, Message::Navigate(Page::Performance));
+    update(
+        &mut app,
+        Message::Performance(performance::Message::Select(performance::Device::Gpu(card))),
+    );
+    let mut simulator = ui(&app);
+    assert!(simulator.find("Clock diagnostics").is_ok());
+    assert!(simulator.find("power draw").is_ok());
+    assert!(
+        simulator
+            .snapshot(&Theme::Dark)
+            .unwrap()
+            .matches_image(format!("{directory}/Intel-performance"))
+            .unwrap()
+    );
+}

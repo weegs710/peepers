@@ -2,7 +2,7 @@
 
 peepers is one window of pages, grouped in the navigation rail on its left, plus a popout and a tray icon.
 
-- **Watch**: [Processes](#processes) to list and control running programs, [Performance](#performance) for each device's load, [Pressure](#pressure) for what the machine is waiting on, and [Power](#power) for sensors, clocks and energy history.
+- **Watch**: [Processes](#processes) to list and control running programs, [Performance](#performance) for each device's load, [Pressure](#pressure) for what the machine is waiting on, and [Sensors](#sensors) for sensors, clocks and energy history.
 - **Record**: the [Flight recorder](#flight-recorder) to record the machine's vitals and replay them, and [Benchmarks](#benchmarks) for processor, graphics, disk and internet tests.
 - **Inspect**: [Connections](#connections), [Drivers](#drivers), [Disk space](#disk-space), [Installed apps](#installed-apps) and [System information](#system-information).
 - **Manage**: [Services](#services), [Startup apps](#startup-apps) and [Users](#users).
@@ -37,9 +37,11 @@ How long tasks spend stalled waiting for the processor, for memory and for I/O, 
 
 Per-process read and write figures are only available for your own processes.
 
-### Power
+### Sensors
 
 Package power, each logical processor's clock, and the machine's sensors, with graphs. Sensors are named by what they measure, such as the processor or a memory module, because the name the hardware reports for those is that of a chipset bridge. The kernel usually restricts power counters to privileged users, so package power can be unavailable when peepers runs as a normal user.
+
+Intel GPU clocks are read from the i915 and Xe drivers, with measured graphics clocks first and driver-requested clocks in a separate diagnostics section. Known Meteor Lake and Arrow Lake media units are named “media clock”; other units retain their GT/tile identity. These appear in Sensors, Performance details, the system report and new flight recordings. Intel power draw uses device energy counters where available, or the graphics-only RAPL domain on supported single-package integrated-GPU systems. It needs consecutive readable counters. Unavailable temperature, power and memory-clock readings are identified explicitly. CPU temperatures and total package power are never substituted for GPU readings.
 
 Below the sensors, folded until you open it, is the [energy history](./energy.md): CPU package energy, device power, battery discharge, estimated CPU shares for apps and services, and device activity, kept for up to 90 days.
 
@@ -94,7 +96,7 @@ The desktop entries on the system, filtered by name or category. The checkbox "S
 
 ### System information
 
-A report on this machine in six sections: System, Processor, Memory, Storage, Network and Graphics. Export saves it to a folder.
+A report on this machine in nine tables: System, Processor, Memory, Storage, Filesystems, Network, Graphics, Graphics sensors and Graphics diagnostics. Disks and mounted filesystems are listed separately, with named columns for their details and sizes. Network addresses each have their own line within the interface row. Wide tables scroll horizontally in smaller windows. Export saves the tables as an aligned text report to a folder.
 
 ## Manage
 

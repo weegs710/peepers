@@ -48,7 +48,7 @@ The exit status is `0` when the running copy accepted the request, `1` when no c
 | `processes`   | Processes          |
 | `performance` | Performance        |
 | `pressure`    | Pressure           |
-| `power`       | Power              |
+| `power`       | Sensors            |
 | `flight`      | Flight recorder    |
 | `benchmarks`  | Benchmarks         |
 | `connections` | Connections        |
