@@ -154,7 +154,7 @@ fn silent<'a, Message: 'a>(adapter: &Adapter) -> Element<'a, Message> {
         .unwrap_or_else(|| adapter.card.clone());
     column![
         text(name).size(20).style(styles::section_heading),
-        text("No sensor readings are available for it").style(styles::text_secondary),
+        text("No supported sensor readings were found").style(styles::text_secondary),
     ]
     .spacing(4)
     .into()
@@ -264,7 +264,24 @@ fn section<'a, Message: 'a>(
     let rows = chip
         .readings
         .iter()
+        .filter(|reading| !reading.is_diagnostic())
         .map(|reading| reading_row(history, &chip.id, reading, unit));
+    let diagnostics: Vec<_> = chip
+        .readings
+        .iter()
+        .filter(|reading| reading.is_diagnostic())
+        .map(|reading| reading_row(history, &chip.id, reading, unit))
+        .collect();
+    let missing = history
+        .latest()
+        .and_then(|vitals| {
+            vitals
+                .adapters
+                .iter()
+                .find(|adapter| chip.id == format!("intel-drm-{}", adapter.card))
+        })
+        .map(Adapter::unavailable_sensors)
+        .unwrap_or_default();
     column![
         row![
             text(title).size(20).style(styles::section_heading),
@@ -273,6 +290,26 @@ fn section<'a, Message: 'a>(
         ],
         column(rows).spacing(6),
     ]
+    .extend(missing.into_iter().map(|label| {
+        row![
+            text(label).width(200),
+            text("Not reported").style(styles::text_secondary),
+        ]
+        .spacing(12)
+        .into()
+    }))
+    .extend((!diagnostics.is_empty()).then(|| {
+        column![
+            text("Clock diagnostics")
+                .size(16)
+                .style(styles::section_heading),
+            text("Requested clocks are driver targets, not measured frequencies.")
+                .style(styles::text_secondary),
+            column(diagnostics).spacing(6),
+        ]
+        .spacing(6)
+        .into()
+    }))
     .spacing(10)
     .into()
 }
@@ -294,7 +331,7 @@ fn reading_row<'a, Message: 'a>(
     reading: &Reading,
     unit: Temperature,
 ) -> Element<'a, Message> {
-    let values = history.series(|vitals| {
+    let values = history.optional_series(|vitals| {
         vitals
             .chips
             .iter()
@@ -305,10 +342,11 @@ fn reading_row<'a, Message: 'a>(
                     .iter()
                     .find(|other| other.kind == reading.kind && other.label == reading.label)
             })
-            .map_or(0.0, Reading::value)
+            .map(Reading::value)
     });
     let (low, high) = values
         .iter()
+        .flatten()
         .fold((f32::MAX, f32::MIN), |(low, high), &value| {
             (low.min(value), high.max(value))
         });
@@ -329,7 +367,7 @@ fn reading_row<'a, Message: 'a>(
             })
             .key("sensor")
             .instance(format!("{chip}/{}", reading.label))
-            .line(values, Tone::Primary)
+            .optional_line(values, Tone::Primary)
             .named(reading.label.clone())
             .series("value")
             .readout(move |value| format::sensor_value(kind, value, unit))
@@ -364,6 +402,43 @@ mod tests {
             model: model.map(str::to_owned),
             readings: Vec::new(),
         }
+    }
+
+    #[test]
+    #[ignore = "requires Intel telemetry and writes a review PNG into PEEPERS_SHOTS"]
+    fn render_intel_sensors() {
+        let directory = std::env::var("PEEPERS_SHOTS").unwrap();
+        let mut sampler = peepers_core::telemetry::Sampler::default();
+        let mut history = History::default();
+        for _ in 0..3 {
+            history.push(sampler.sample().unwrap().vitals);
+            std::thread::sleep(std::time::Duration::from_millis(100));
+        }
+        let chip = history
+            .latest()
+            .unwrap()
+            .chips
+            .iter()
+            .find(|chip| chip.id.starts_with("intel-drm-"))
+            .expect("Intel sensors required");
+        let content = container(section::<()>(&history, chip, Temperature::Celsius)).padding(16);
+        let mut simulator = iced_test::Simulator::with_size(
+            iced::Settings::default(),
+            iced::Size::new(1100.0, 600.0),
+            content,
+        );
+        let measurement = simulator.find("graphics clock").unwrap().bounds();
+        let diagnostic = simulator.find("Clock diagnostics").unwrap().bounds();
+        let target = simulator.find("requested graphics clock").unwrap().bounds();
+        assert!(measurement.y < diagnostic.y && diagnostic.y < target.y);
+        assert!(simulator.find("power draw").is_ok());
+        assert!(
+            simulator
+                .snapshot(&crate::theme::Theme::Dark)
+                .unwrap()
+                .matches_image(format!("{directory}/Intel-sensors"))
+                .unwrap()
+        );
     }
 
     #[test]

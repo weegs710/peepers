@@ -1,6 +1,6 @@
 # Energy history
 
-Energy history is the last section of **Power**, below the live sensors. It starts folded each time peepers starts; click its heading to open or fold it. A storage problem is shown under the heading even while it is folded. Collection starts automatically with peepers and continues while its windows are hidden or its display is paused. peepers must remain running; exiting it stops collection. Start it at login, from an autostart entry or a user service, to record the whole session.
+Energy history is the last section of **Sensors**, below the live sensors. It starts folded each time peepers starts; click its heading to open or fold it. A storage problem is shown under the heading even while it is folded. Collection starts automatically with peepers and continues while its windows are hidden or its display is paused. peepers must remain running; exiting it stops collection. Start it at login, from an autostart entry or a user service, to record the whole session.
 
 Choose **24 hours**, **7 days**, **30 days**, or **90 days**, filter the rankings, then select a name to see its timeline. The day view has hourly bins; longer views show UTC days. Ranges include the current, incomplete hour and the preceding hours, so the displayed start and end timestamps are the precise bounds. The first and last day in a longer view can be partial.
 
@@ -18,7 +18,7 @@ For apps, services and device activity, switch between **Energy timeline** and *
 | Available / observed | Time with energy readings versus time the item was observed |
 | — | Unavailable, not zero |
 
-Hardware channels are **separate and may overlap**. A CPU package includes its cores; a platform counter may include the CPU; battery discharge covers the laptop. Never add all hardware rows to calculate a machine total. The CPU packages row combines the non-overlapping top-level package domains only. It is unavailable if any package lacks a consecutive energy reading. The platform (`psys`) counter is shown separately, with no assumption that its scope equals wall-socket consumption.
+Hardware channels are **separate and may overlap**. A CPU package includes its cores and integrated graphics; Intel GPU power derived from the graphics RAPL domain overlaps that package reading; a platform counter may include the CPU; battery discharge covers the laptop. Never add all hardware rows to calculate a machine total. The CPU packages row combines the non-overlapping top-level package domains only. It is unavailable if any package lacks a consecutive energy reading. The platform (`psys`) counter is shown separately, with no assumption that its scope equals wall-socket consumption.
 
 RAPL energy comes from counter deltas, with wrap handling. Power sensors, including GPU sensors already supported by peepers, are integrated using the average of consecutive readings. Battery current times voltage is used when battery power is not exposed directly. Only **discharging** battery intervals are counted: charging current is not the machine's consumption. Hardware or drivers without power telemetry cannot supply watts; supported disk, physical network, and GPU activity is still recorded in separate activity-only rows.
 

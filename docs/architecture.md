@@ -21,7 +21,7 @@ The workspace forbids `unsafe` code and builds with clippy's pedantic lints as w
 | `disks`          | each block device's throughput, activity and response time       |
 | `interfaces`     | each network interface's state and rates                         |
 | `adapters`       | each graphics adapter's load, memory and sensors                 |
-| `chips`          | every hwmon sensor chip                                          |
+| `chips`          | hwmon chips plus Intel GPU telemetry and NVIDIA tool readings    |
 | `power`          | each power domain's draw, where it can be read                   |
 
 The process list is kept out of `Vitals` because it is large and a history has no use for it.

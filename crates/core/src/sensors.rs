@@ -100,9 +100,32 @@ pub struct Reading {
     pub label: String,
     pub kind: Kind,
     raw: i64,
+    diagnostic: bool,
 }
 
 impl Reading {
+    /// Whether this is a driver target rather than a measured sensor value.
+    #[must_use]
+    pub fn is_diagnostic(&self) -> bool {
+        self.diagnostic
+    }
+
+    pub(crate) fn into_diagnostic(mut self) -> Self {
+        self.diagnostic = true;
+        self
+    }
+
+    /// A DRM clock reported as whole MHz, stored in the same units as hwmon frequency.
+    pub(crate) fn megahertz(chip: &str, label: &str, mhz: u32) -> Self {
+        Self {
+            chip: chip.to_owned(),
+            label: label.to_owned(),
+            kind: Kind::Frequency,
+            raw: i64::from(mhz) * 1_000_000,
+            diagnostic: false,
+        }
+    }
+
     /// A reading from a tool that reports in the unit of [`Kind::unit`], not from sysfs.
     #[must_use]
     #[expect(
@@ -115,6 +138,7 @@ impl Reading {
             label: label.to_owned(),
             kind,
             raw: (f64::from(value) * f64::from(kind.scale())).round() as i64,
+            diagnostic: false,
         }
     }
 
@@ -174,10 +198,18 @@ fn read_chip(chip: &Path) -> Vec<Reading> {
             let prefix = kind.prefix();
             Some(Reading {
                 chip: name.clone(),
-                label: sysfs::read(chip.join(format!("{prefix}{index}_label")))
-                    .unwrap_or_else(|| format!("{prefix}{index}")),
+                label: sysfs::read(chip.join(format!("{prefix}{index}_label"))).unwrap_or_else(
+                    || match (name.as_str(), kind, index) {
+                        ("i915", Kind::Temperature, 1) | ("xe", Kind::Temperature, 2) => {
+                            "temperature".to_owned()
+                        }
+                        ("xe", Kind::Temperature, 3) => "memory temperature".to_owned(),
+                        _ => format!("{prefix}{index}"),
+                    },
+                ),
                 kind,
                 raw: sysfs::read(file)?,
+                diagnostic: false,
             })
         })
         .collect()
@@ -262,6 +294,7 @@ mod tests {
             label: "Tctl".into(),
             kind: Kind::Temperature,
             raw: 45_500,
+            diagnostic: false,
         };
         assert!((reading.value() - 45.5).abs() < f32::EPSILON);
     }

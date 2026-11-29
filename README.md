@@ -21,7 +21,7 @@ $ peepers --flight start          # start a flight recording, no window needed
 
 | Section | Pages                                                                |
 | ------- | -------------------------------------------------------------------- |
-| WATCH   | Processes, Performance, Pressure, Power                              |
+| WATCH   | Processes, Performance, Pressure, Sensors                              |
 | RECORD  | Flight recorder, Benchmarks                                          |
 | INSPECT | Connections, Drivers, Disk space, Installed apps, System information |
 | MANAGE  | Services, Startup apps, Users                                        |

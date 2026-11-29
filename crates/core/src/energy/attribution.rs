@@ -82,7 +82,11 @@ impl Attributor {
 }
 
 fn device_id(chip: &Chip) -> String {
-    let path = if let Some(card) = chip.id.strip_prefix("nvidia-") {
+    let path = if let Some(card) = chip
+        .id
+        .strip_prefix("nvidia-")
+        .or_else(|| chip.id.strip_prefix("intel-drm-"))
+    {
         format!("/sys/class/drm/{card}/device")
     } else {
         format!("/sys/class/hwmon/{}/device", chip.id)

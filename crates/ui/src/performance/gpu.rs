@@ -1,6 +1,7 @@
 use crate::theme::Element;
 
-use iced::widget::space;
+use crate::theme::styles;
+use iced::widget::{column, space, text};
 use peepers_core::gpu::{Adapter, Pool, Vendor};
 use peepers_core::telemetry::Vitals;
 
@@ -78,14 +79,38 @@ pub fn view<'a, Message: 'a>(
         adapter
             .sensors
             .iter()
+            .filter(|reading| !reading.is_diagnostic())
             .map(|reading| (reading.label.clone(), format::sensor(reading, unit))),
     );
+    facts.extend(
+        adapter
+            .unavailable_sensors()
+            .into_iter()
+            .map(|label| (label.to_owned(), "Not reported".to_owned())),
+    );
+    let diagnostics: Vec<_> = adapter
+        .sensors
+        .iter()
+        .filter(|reading| reading.is_diagnostic())
+        .map(|reading| (reading.label.clone(), format::sensor(reading, unit)))
+        .collect();
+    let facts = column![stats(facts)]
+        .extend((!diagnostics.is_empty()).then(|| {
+            column![
+                text("Clock diagnostics").style(styles::section_heading),
+                text("Requested clocks are driver targets.").style(styles::text_secondary),
+                stats(diagnostics),
+            ]
+            .spacing(6)
+            .into()
+        }))
+        .spacing(12);
     detail(
         title(adapter),
         Some(adapter.card.clone()),
         graph(history, name),
         available,
-        stats(facts),
+        facts.into(),
     )
 }
 

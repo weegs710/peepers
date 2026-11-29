@@ -1,4 +1,6 @@
 mod fdinfo;
+mod intel;
+mod intel_power;
 mod nvidia;
 
 use std::collections::HashMap;
@@ -24,6 +26,7 @@ pub enum Vendor {
 #[derive(Debug, Default)]
 pub struct Sampler {
     intel: fdinfo::Sampler,
+    intel_power: intel_power::Sampler,
     nvidia: sensors::Cached<Vec<nvidia::Metrics>>,
 }
 
@@ -66,26 +69,49 @@ impl Sampler {
                 _ => {}
             }
         }
+        self.intel_power.sample(&mut adapters);
+        for adapter in adapters
+            .iter_mut()
+            .filter(|adapter| adapter.vendor == Vendor::Intel)
+        {
+            adapter.sensors.sort_by_key(|reading| {
+                use crate::sensors::Kind;
+                (
+                    reading.is_diagnostic(),
+                    match reading.kind {
+                        Kind::Temperature => 0,
+                        Kind::Power => 1,
+                        Kind::Frequency => 2,
+                        _ => 3,
+                    },
+                )
+            });
+        }
         adapters
     }
 }
 
-/// The adapters' readings that a vendor's tool gave and no hwmon chip carries, as the chips the
-/// pages list sensors by, so history can follow them.
+/// Readings supplied by DRM attributes or a vendor tool rather than hwmon, as the chips
+/// the pages and recordings list sensors by. Hwmon readings are collected separately.
 #[must_use]
 pub fn tool_chips(adapters: &[Adapter]) -> Vec<Chip> {
     adapters
         .iter()
         .filter_map(|adapter| {
+            let source = match adapter.vendor {
+                Vendor::Intel => intel::CHIP,
+                Vendor::Nvidia => nvidia::CHIP,
+                _ => return None,
+            };
             let readings: Vec<_> = adapter
                 .sensors
                 .iter()
-                .filter(|reading| reading.chip == nvidia::CHIP)
+                .filter(|reading| reading.chip == source)
                 .cloned()
                 .collect();
             (!readings.is_empty()).then(|| Chip {
-                id: format!("{}-{}", nvidia::CHIP, adapter.card),
-                name: nvidia::CHIP.to_owned(),
+                id: format!("{source}-{}", adapter.card),
+                name: adapter.driver.clone().unwrap_or_else(|| source.to_owned()),
                 model: adapter.model.clone(),
                 readings,
             })
@@ -157,6 +183,31 @@ pub struct Adapter {
 }
 
 impl Adapter {
+    /// Common measurements that this Intel adapter cannot currently supply. Missing
+    /// values must stay unavailable, rather than borrowing CPU/package telemetry.
+    #[must_use]
+    pub fn unavailable_sensors(&self) -> Vec<&'static str> {
+        use crate::sensors::Kind;
+        if self.vendor != Vendor::Intel {
+            return Vec::new();
+        }
+        [
+            ("temperature", Kind::Temperature),
+            ("power draw", Kind::Power),
+            ("memory clock", Kind::Frequency),
+        ]
+        .into_iter()
+        .filter(|(label, kind)| {
+            !self.sensors.iter().any(|reading| {
+                !reading.is_diagnostic()
+                    && reading.kind == *kind
+                    && (*kind != Kind::Frequency || reading.label == *label)
+            })
+        })
+        .map(|(label, _)| label)
+        .collect()
+    }
+
     #[must_use]
     pub fn read_all() -> Vec<Self> {
         let mut adapters: Vec<_> = fs::read_dir(DRM_DIR)
@@ -172,21 +223,27 @@ impl Adapter {
 
     fn read(card: &Path) -> Option<Self> {
         let device = card.join("device");
+        let vendor = hex(&device.join("vendor"))?.into();
+        let driver = fs::read_link(device.join("driver"))
+            .ok()
+            .and_then(|driver| Some(driver.file_name()?.to_str()?.to_owned()));
+        let mut sensors = sensors::read_device(&device);
+        if vendor == Vendor::Intel {
+            sensors.extend(intel::read(card, driver.as_deref()));
+        }
         Some(Self {
             card: card.file_name()?.to_str()?.to_owned(),
-            vendor: hex(&device.join("vendor"))?.into(),
+            vendor,
             device: hex(&device.join("device"))?,
             model: pci::model(&device),
-            driver: fs::read_link(device.join("driver"))
-                .ok()
-                .and_then(|driver| Some(driver.file_name()?.to_str()?.to_owned())),
+            driver,
             primary: sysfs::read::<u8>(device.join("boot_vga")) == Some(1),
             busy: sysfs::read(device.join("gpu_busy_percent")),
             vram: pool(&device, "vram"),
             gtt: pool(&device, "gtt"),
             link_speed: sysfs::read(device.join("current_link_speed")),
             link_width: sysfs::read(device.join("current_link_width")),
-            sensors: sensors::read_device(&device),
+            sensors,
         })
     }
 }
