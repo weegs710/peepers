@@ -18,7 +18,7 @@ Architecture: amd64
 Maintainer: Peepers contributors <weegs710@users.noreply.github.com>
 Section: utils
 Priority: optional
-Depends: $dependencies, libwayland-client0, libxkbcommon0, libxkbcommon-x11-0, libvulkan1, libx11-6, libxcursor1, libxi6
+Depends: $dependencies, libwayland-client0, libxkbcommon0, libxkbcommon-x11-0, libvulkan1, libegl1, libx11-6, libxcursor1, libxi6
 Recommends: udisks2
 Homepage: https://github.com/weegs710/peepers
 Description: System monitor and task manager for Linux

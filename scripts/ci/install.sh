@@ -49,7 +49,7 @@ import ctypes
 from pathlib import Path
 for theme in Path('/source/packaging/themes').glob('*.toml'):
     assert theme.read_bytes() == (Path('/usr/share/peepers/themes') / theme.name).read_bytes(), theme.name
-for library in ('libwayland-client.so.0', 'libxkbcommon.so.0', 'libxkbcommon-x11.so.0', 'libvulkan.so.1',
+for library in ('libwayland-client.so.0', 'libxkbcommon.so.0', 'libxkbcommon-x11.so.0', 'libvulkan.so.1', 'libEGL.so.1',
                 'libX11.so.6', 'libXcursor.so.1', 'libXi.so.6'):
     ctypes.CDLL(library)
 PY

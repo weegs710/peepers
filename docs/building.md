@@ -6,7 +6,7 @@
 $ nix-shell       # or, with flakes: nix develop
 ```
 
-[`shell.nix`](../shell.nix), which the flake also exposes as its dev shell, provides `pkg-config`, the libraries peepers draws with (wayland, libxkbcommon and vulkan-loader), `LD_LIBRARY_PATH` pointing at them, and sets `CARGO_TARGET_DIR` to `~/.cache/cargo-target/peepers`, so a build never lands in the checkout.
+[`shell.nix`](../shell.nix), which the flake also exposes as its dev shell, provides `pkg-config`, the libraries peepers draws with (wayland, libxkbcommon, vulkan-loader and libglvnd), `LD_LIBRARY_PATH` pointing at them, and sets `CARGO_TARGET_DIR` to `~/.cache/cargo-target/peepers`, so a build never lands in the checkout.
 
 Outside Nix, install what the [README](../README.md) lists under Requirements, plus `pkg-config`, and make sure the binary can find the libraries at run time.
 
@@ -34,7 +34,7 @@ $ nix build .#default
 $ ./result/bin/peepers
 ```
 
-The package finds wayland, libxkbcommon and the Vulkan loader through the binary's RPATH, so it runs without `nix-shell`, and the commands peepers runs do not inherit an `LD_LIBRARY_PATH`. It also installs the desktop entry and icon under `share/`, the theme templates under `share/peepers/themes/`, and the theme guide under `share/doc/peepers/`.
+The package finds wayland, libxkbcommon, the Vulkan loader and libglvnd through the binary's RPATH, so it runs without `nix-shell`, and the commands peepers runs do not inherit an `LD_LIBRARY_PATH`. It also installs the desktop entry and icon under `share/`, the theme templates under `share/peepers/themes/`, and the theme guide under `share/doc/peepers/`.
 
 ## Tests
 

@@ -10,9 +10,9 @@ use peepers_core::gpu::Adapter;
 use super::{Benchmarks, Message as Root, Section, Start, not_run, page};
 use crate::blocking;
 use crate::format;
-use crate::gpu_bench::{self, Candidate, Id};
+use crate::gpu_bench::{self, Candidate, Id, uncovered};
 
-const INTRO: &str = "Runs two small programs on each graphics chip you tick, using the same Vulkan interface games use. \
+const INTRO: &str = "Runs two small programs on each graphics chip you tick, using the same Vulkan interface games use, or OpenGL for a chip with no Vulkan driver. \
 One does as much arithmetic as it can, which shows how fast the chip computes. The other copies a block of the chip's own memory, which shows how fast that memory is. \
 Each chip runs for a few seconds, and a run cannot be stopped once it has started.";
 
@@ -72,10 +72,12 @@ pub(super) fn view<'a>(app: &'a Benchmarks, adapters: &'a [Adapter]) -> Element<
                 .on_toggle(move |on| Root::Gpu(Message::Toggle(candidate.id(), on))),
         );
     }
-    for adapter in unreachable(adapters, &state.candidates) {
+    // Before the adapters are known every card would look unreachable.
+    let missed = state.loaded.then(|| uncovered(adapters, &state.candidates));
+    for adapter in missed.into_iter().flatten() {
         chips = chips.push(
             text(format!(
-                "{}: no Vulkan driver reported this one, so it cannot be tested",
+                "{}: neither Vulkan nor OpenGL offered this one, so it cannot be tested",
                 adapter.model.as_deref().unwrap_or(&adapter.card)
             ))
             .size(13)
@@ -94,21 +96,6 @@ pub(super) fn view<'a>(app: &'a Benchmarks, adapters: &'a [Adapter]) -> Element<
     ]
     .spacing(10);
     page("Graphics", INTRO, controls.into(), results(app))
-}
-
-/// Cards that the system lists but no graphics interface offered to the benchmark.
-fn unreachable<'a>(adapters: &'a [Adapter], candidates: &[Candidate]) -> Vec<&'a Adapter> {
-    if candidates.is_empty() {
-        return Vec::new();
-    }
-    adapters
-        .iter()
-        .filter(|adapter| {
-            !candidates.iter().any(|candidate| {
-                candidate.id() == (u32::from(adapter.vendor.id()), u32::from(adapter.device))
-            })
-        })
-        .collect()
 }
 
 fn kind(kind: GpuKind) -> &'static str {
@@ -193,7 +180,7 @@ fn bar(label: &str, value: String, amount: f32, best: f32) -> Element<'_, Root> 
     .into()
 }
 
-/// How much faster the strongest chip is than each of the others, in words.
+/// How the chip that computes fastest stands against each of the others, in words.
 fn comparisons(gpus: &[&Gpu]) -> Vec<String> {
     let Some(best) = gpus
         .iter()
@@ -204,15 +191,32 @@ fn comparisons(gpus: &[&Gpu]) -> Vec<String> {
     gpus.iter()
         .filter(|gpu| gpu.adapter != best.adapter && gpu.gigaflops > 0.0 && gpu.bandwidth > 0)
         .map(|gpu| {
+            let (compute, than) = standing(best.gigaflops, gpu.gigaflops);
+            let (memory, _) = standing(f32_of(best.bandwidth), f32_of(gpu.bandwidth));
+            let joint = if memory.ends_with("slower") {
+                "but"
+            } else {
+                "and"
+            };
             format!(
-                "{} computes {:.1}x faster and moves memory {:.1}x faster than {}.",
-                best.adapter,
-                best.gigaflops / gpu.gigaflops,
-                f32_of(best.bandwidth) / f32_of(gpu.bandwidth),
-                gpu.adapter
+                "{} computes {compute} {than} {}, {joint} moves memory {memory}.",
+                best.adapter, gpu.adapter
             )
         })
         .collect()
+}
+
+/// One measured figure against another, and the word that leads on to what it is compared with.
+fn standing(own: f32, other: f32) -> (String, &'static str) {
+    let times = own.max(other) / own.min(other);
+    // Anything closer would print as 1.0x.
+    if times < 1.05 {
+        ("about as fast".to_owned(), "as")
+    } else if own > other {
+        (format!("{times:.1}x faster"), "than")
+    } else {
+        (format!("{times:.1}x slower"), "than")
+    }
 }
 
 pub(super) fn summary(gpu: &Gpu) -> String {
@@ -242,9 +246,23 @@ mod tests {
         let (fast, slow) = (gpu("Fast", 4000.0, 160), gpu("Slow", 1000.0, 80));
         assert_eq!(
             comparisons(&[&slow, &fast]),
-            ["Fast computes 4.0x faster and moves memory 2.0x faster than Slow."]
+            ["Fast computes 4.0x faster than Slow, and moves memory 2.0x faster."]
         );
         assert_eq!(comparisons(&[&fast]), Vec::<String>::new());
+    }
+
+    #[test]
+    fn each_figure_is_worded_by_what_was_measured() {
+        let (first, second) = (gpu("A", 3000.0, 80), gpu("B", 1000.0, 160));
+        assert_eq!(
+            comparisons(&[&first, &second]),
+            ["A computes 3.0x faster than B, but moves memory 2.0x slower."]
+        );
+        let (first, second) = (gpu("A", 1010.0, 160), gpu("B", 1000.0, 161));
+        assert_eq!(
+            comparisons(&[&first, &second]),
+            ["A computes about as fast as B, and moves memory about as fast."]
+        );
     }
 
     #[test]

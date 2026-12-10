@@ -2,7 +2,7 @@
 
 A system monitor and task manager for Linux, written in Rust with [iced](https://iced.rs). One window of pages for watching, recording, inspecting and managing the machine, a [popout](./docs/features.md#the-popout) of live gauges, a tray icon, and a command line that drives the running copy.
 
-> **Requirements**: Linux, a Rust toolchain that supports edition 2024, and three libraries: wayland, libxkbcommon and vulkan-loader. The tray icon and the command line need a session D-Bus, the Services and Users pages need systemd, and drive health needs udisks2 running. See [Platforms](./docs/platforms.md) for everything it reads.
+> **Requirements**: Linux, a Rust toolchain that supports edition 2024, and four libraries: wayland, libxkbcommon, vulkan-loader and libglvnd (for OpenGL). The tray icon and the command line need a session D-Bus, the Services and Users pages need systemd, and drive health needs udisks2 running. See [Platforms](./docs/platforms.md) for everything it reads.
 
 ## Quickstart
 

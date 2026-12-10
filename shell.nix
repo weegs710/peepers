@@ -3,6 +3,7 @@
 }:
 let
   runtimeLibs = with pkgs; [
+    libglvnd
     libxkbcommon
     vulkan-loader
     wayland

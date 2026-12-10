@@ -8,7 +8,7 @@ Release:        1%{?dist}
 Summary:        System monitor and task manager for Linux
 License:        MIT
 URL:            https://github.com/weegs710/peepers
-Requires:       libwayland-client libxkbcommon libxkbcommon-x11 vulkan-loader libX11 libXcursor libXi
+Requires:       libwayland-client libxkbcommon libxkbcommon-x11 vulkan-loader libglvnd-egl libX11 libXcursor libXi
 Recommends:     udisks2
 
 %description

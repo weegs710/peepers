@@ -72,6 +72,8 @@ Saved recordings are listed. Replay one as graphs, with play and pause and a cur
 
 Processor, graphics and disk tests, run one after another from one button, and an internet test that contacts a server and so runs only when you ask for it. Each result goes into a history with a plain-language note on what the figure means, and the history can be cleared. A run can be stopped, except the graphics test, which cannot be interrupted once it has started.
 
+The graphics test uses Vulkan. A card with no Vulkan driver is tested through OpenGL and marked as such. Reaching a card that is not the system's default one this way relies on Mesa's drivers.
+
 ## Inspect
 
 ### Connections

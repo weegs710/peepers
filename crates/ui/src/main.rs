@@ -129,6 +129,11 @@ fn command_line(arguments: &[String]) -> i32 {
 
 fn main() -> iced::Result {
     let arguments: Vec<String> = env::args().skip(1).collect();
+    if let [flag, verb, slot] = arguments.as_slice()
+        && flag == gpu_bench::opengl::FLAG
+    {
+        process::exit(gpu_bench::opengl::answer(verb, slot));
+    }
     if !arguments.is_empty() {
         process::exit(command_line(&arguments));
     }

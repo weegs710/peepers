@@ -6,7 +6,7 @@ pkgdesc='System monitor and task manager for Linux'
 arch=('x86_64')
 url='https://github.com/weegs710/peepers'
 license=('MIT')
-depends=('gcc-libs' 'glibc' 'wayland' 'libxkbcommon' 'libxkbcommon-x11' 'vulkan-icd-loader' 'libx11' 'libxcursor' 'libxi')
+depends=('gcc-libs' 'glibc' 'wayland' 'libxkbcommon' 'libxkbcommon-x11' 'vulkan-icd-loader' 'libglvnd' 'libx11' 'libxcursor' 'libxi')
 optdepends=('udisks2: drive health' 'systemd: services and users pages')
 options=('!debug' '!strip')
 

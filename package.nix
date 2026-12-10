@@ -5,6 +5,7 @@
   wayland,
   libxkbcommon,
   vulkan-loader,
+  libglvnd,
   libx11,
   libxcursor,
   libxi,
@@ -14,6 +15,7 @@ let
     wayland
     libxkbcommon
     vulkan-loader
+    libglvnd
   ];
   # winit opens these only in an X11 session, so they are needed at run time and not to build
   x11Libs = [
