@@ -33,7 +33,7 @@ EOF
         cp /build/rpm/RPMS/x86_64/peepers-*.rpm /output/peepers-fedora-x86_64.rpm
         ;;
     arch)
-        pacman -S --noconfirm --needed libx11 libxcursor libxi libxkbcommon-x11
+        pacman -S --noconfirm --needed libx11 libxcursor libxi libxkbcommon-x11 libglvnd
         useradd --create-home builder
         mkdir -p /build/arch
         cp /source/packaging/arch/PKGBUILD /build/arch/
