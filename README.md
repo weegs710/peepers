@@ -139,3 +139,4 @@ MIT, please see [LICENSE](LICENSE).
 ## Links
 
 - GitHub: https://github.com/weegs710/peepers
+- Ko-fi: https://ko-fi.com/weegs710dev
